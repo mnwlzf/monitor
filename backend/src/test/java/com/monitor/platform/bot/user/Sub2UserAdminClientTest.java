@@ -106,6 +106,8 @@ class Sub2UserAdminClientTest {
                 .andExpect(jsonPath("$.operation").value("add"))
                 .andExpect(jsonPath("$.balance").value(12.5))
                 .andExpect(jsonPath("$.notes").value("QQ机器人充值 by admin@example.com"))
+                .andExpect(jsonPath("$.balance_type").value("normal"))
+                .andExpect(jsonPath("$.source").value("bot_manual_recharge"))
                 .andRespond(withSuccess("""
                         {
                           "code": 0,
@@ -125,10 +127,54 @@ class Sub2UserAdminClientTest {
 
         Sub2AdminUser updated = client.updateBalance(
                 BASE_URL, "admin-key", 7, new BigDecimal("12.50"),
-                "QQ机器人充值 by admin@example.com", "monitor-bot-balance-ABC12345");
+                "QQ机器人充值 by admin@example.com",
+                Sub2BalanceType.NORMAL, Sub2BalanceSource.BOT_MANUAL_RECHARGE,
+                "monitor-bot-balance-ABC12345");
 
         assertEquals(23.0, updated.balance());
         assertTrue(updated.id() == 7L);
+        server.verify();
+    }
+
+    @Test
+    void shouldPostLotteryRewardToRewardBucket() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        Sub2UserAdminClient client = new Sub2UserAdminClient(builder.build());
+
+        server.expect(requestTo(BASE_URL + "/api/v1/admin/users/7/balance"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("x-api-key", "admin-key"))
+                .andExpect(header("Idempotency-Key", "qq-lottery-2026-10-28-10001"))
+                .andExpect(jsonPath("$.operation").value("add"))
+                .andExpect(jsonPath("$.balance").value(5.0))
+                .andExpect(jsonPath("$.notes").value("QQ机器人每日抽奖奖励 2026-10-28"))
+                .andExpect(jsonPath("$.balance_type").value("reward"))
+                .andExpect(jsonPath("$.source").value("bot_lottery"))
+                .andRespond(withSuccess("""
+                        {
+                          "code": 0,
+                          "message": "ok",
+                          "data": {
+                            "id": 7,
+                            "email": "alice@example.com",
+                            "username": "alice",
+                            "role": "user",
+                            "balance": 15.5,
+                            "frozen_balance": 0,
+                            "total_recharged": 100,
+                            "status": "active"
+                          }
+                        }
+                        """, MediaType.APPLICATION_JSON));
+
+        Sub2AdminUser updated = client.updateBalance(
+                BASE_URL, "admin-key", 7, new BigDecimal("5.00"),
+                "QQ机器人每日抽奖奖励 2026-10-28",
+                Sub2BalanceType.REWARD, Sub2BalanceSource.BOT_LOTTERY,
+                "qq-lottery-2026-10-28-10001");
+
+        assertEquals(15.5, updated.balance());
         server.verify();
     }
 }

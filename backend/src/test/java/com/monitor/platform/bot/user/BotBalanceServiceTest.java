@@ -76,7 +76,7 @@ class BotBalanceServiceTest {
         assertTrue(result.contains("选择用户 <ID>"));
         assertTrue(!result.contains("确认码"));
         verify(client, never()).updateBalance(anyString(), anyString(), anyLong(),
-                any(), any(), any());
+                any(), any(), any(), any(), any());
     }
 
     @Test
@@ -87,6 +87,7 @@ class BotBalanceServiceTest {
                 .thenReturn(Optional.of(before));
         when(client.updateBalance(eq("https://sub2.example.com"), eq("admin-key"), eq(7L),
                 eq(new BigDecimal("12.50")), contains("admin@example.com"),
+                eq(Sub2BalanceType.NORMAL), eq(Sub2BalanceSource.BOT_MANUAL_RECHARGE),
                 anyString())).thenReturn(after);
 
         String preview = service.previewForUser(7L, 12.5, "支付波动补款", "admin@example.com");
@@ -100,6 +101,7 @@ class BotBalanceServiceTest {
         assertTrue(result.contains("累计充值：$100"));
         verify(client).updateBalance(eq("https://sub2.example.com"), eq("admin-key"), eq(7L),
                 eq(new BigDecimal("12.50")), contains("支付波动补款"),
+                eq(Sub2BalanceType.NORMAL), eq(Sub2BalanceSource.BOT_MANUAL_RECHARGE),
                 eq("monitor-bot-balance-" + code));
     }
 
@@ -140,7 +142,7 @@ class BotBalanceServiceTest {
 
         assertTrue(result.contains("不属于当前管理员"));
         verify(client, never()).updateBalance(anyString(), anyString(), anyLong(),
-                any(), any(), any());
+                any(), any(), any(), any(), any());
     }
 
     @Test
@@ -150,7 +152,7 @@ class BotBalanceServiceTest {
         when(client.findUserById("https://sub2.example.com", "admin-key", 7L))
                 .thenReturn(Optional.of(before));
         when(client.updateBalance(anyString(), anyString(), eq(7L), eq(new BigDecimal("5.00")),
-                anyString(), anyString())).thenReturn(after);
+                anyString(), any(Sub2BalanceType.class), anyString(), anyString())).thenReturn(after);
         String code = code(service.previewForUser(7L, 5.0, null, "admin@example.com"));
 
         String first = service.confirm(code, "admin@example.com");
@@ -159,7 +161,7 @@ class BotBalanceServiceTest {
         assertTrue(first.contains("充值成功"));
         assertTrue(second.contains("充值成功"));
         verify(client, times(1)).updateBalance(anyString(), anyString(), eq(7L),
-                any(), any(), any());
+                any(), any(), any(), any(), any());
     }
 
     private static Sub2AdminUser user(long id, String username, String email, double balance) {

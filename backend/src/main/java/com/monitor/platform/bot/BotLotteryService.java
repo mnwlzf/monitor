@@ -3,6 +3,8 @@ package com.monitor.platform.bot;
 import com.monitor.platform.bot.identity.Sub2ApiUserCache;
 import com.monitor.platform.bot.usage.Sub2UserUsageReader;
 import com.monitor.platform.bot.user.Sub2AdminUser;
+import com.monitor.platform.bot.user.Sub2BalanceSource;
+import com.monitor.platform.bot.user.Sub2BalanceType;
 import com.monitor.platform.bot.user.Sub2UserAdminClient;
 import com.monitor.platform.collector.repository.PlatformRepository;
 import com.monitor.platform.collector.repository.entity.PlatformEntity;
@@ -235,6 +237,7 @@ public class BotLotteryService {
         try {
             adminClient.updateBalance(connection.baseUrl(), connection.adminKey(), draw.getPlatformUserId(),
                     draw.getRewardAmount(), "QQ机器人每日抽奖奖励 " + draw.getDrawDate().format(DATE),
+                    Sub2BalanceType.REWARD, Sub2BalanceSource.BOT_LOTTERY,
                     draw.getIdempotencyKey());
             OffsetDateTime creditedAt = OffsetDateTime.now();
             drawRepository.markCredited(draw.getId(), creditedAt);

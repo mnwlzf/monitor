@@ -113,15 +113,19 @@ public class Sub2UserAdminClient {
      * 管理员增加余额。
      *
      * <p>只发送 {@code operation=add}；固定携带幂等键，网络超时后用同一确认码重试不会重复加款。</p>
+     *
+     * <p>{@code balanceType} 与 {@code source} 必填且没有默认值：手工充值和抽奖奖励必须由调用方
+     * 明确声明各自的余额桶与来源，避免上游默认分类把两类入账混在一起。</p>
      */
     public Sub2AdminUser updateBalance(String baseUrl, String adminKey, long userId,
-                                       BigDecimal amount, String notes, String idempotencyKey) {
+                                       BigDecimal amount, String notes,
+                                       Sub2BalanceType balanceType, String source, String idempotencyKey) {
         JsonNode data = Sub2AdminApi.execute(() -> restClient.post()
                 .uri(baseUrl + USERS_PATH + "/{id}/balance", userId)
                 .header(API_KEY_HEADER, adminKey)
                 .header(IDEMPOTENCY_HEADER, idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(new Sub2BalanceUpdateRequest(amount, "add", notes))
+                .body(new Sub2BalanceUpdateRequest(amount, "add", notes, balanceType, source))
                 .retrieve()
                 .body(JsonNode.class), "调整平台用户余额");
         if (data == null || data.isNull() || data.isMissingNode()) {

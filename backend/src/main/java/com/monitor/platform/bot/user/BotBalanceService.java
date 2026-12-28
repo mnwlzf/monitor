@@ -168,6 +168,8 @@ public class BotBalanceService {
                         change.userId,
                         change.amount,
                         notes(change),
+                        Sub2BalanceType.NORMAL,
+                        Sub2BalanceSource.BOT_MANUAL_RECHARGE,
                         idempotencyKey(change.code));
                 if (updated == null) {
                     updated = client.findUserById(connection.baseUrl(), connection.adminKey(), change.userId)
